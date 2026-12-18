@@ -1,6 +1,6 @@
 {
   "name": "socialorbit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "SocialOrbit by ELIAHTECH \u2014 multi-tenant social publishing workspace",
@@ -21,7 +21,8 @@
     "mobile:ios": "cd apps/mobile && npx cap open ios",
     "build:web": "node scripts/build-web.mjs",
     "build": "node scripts/build-web.mjs",
-    "build:api": "node scripts/build-api.mjs"
+    "build:api": "node scripts/build-api.mjs",
+    "relay": "node apps/relay/src/main.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

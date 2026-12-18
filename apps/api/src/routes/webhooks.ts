@@ -3,6 +3,8 @@ import {database} from '../db.ts';
 import {asyncRoute,assert} from '../http.ts';
 import {verifyPesapal,getPaypalOrder,verifyPaypalWebhook} from '../services/payments.ts';
 import {pesapalVerified,paypalOrderVerified} from '../../../../packages/core/src/pricing.ts';
+import {verifyRelaySignature,LIVE_PROVIDERS} from '../../../../packages/core/src/live.ts';
+import {applyRelayEvent} from '../services/live.ts';
 export const webhookRoutes=Router();
 // Event bodies are untrusted hints. Never fulfill from webhook input alone.
 webhookRoutes.all('/pesapal',asyncRoute(async(req,res)=>{
@@ -43,4 +45,17 @@ webhookRoutes.post('/paypal',asyncRoute(async(req,res)=>{
   }
  }
  res.status(200).json({received:true});
+}));
+
+// Live relay -> API events. The signature covers the timestamp, session, event and destination, so nothing in the body can be altered.
+const RELAY_EVENTS=['live','ended','expired','destination_live','destination_failed'];
+webhookRoutes.post('/relay',asyncRoute(async(req,res)=>{
+ const b=(req.body||{}) as {sessionId?:unknown;event?:unknown;destination?:unknown;detail?:unknown};
+ assert(typeof b.sessionId==='string'&&/^[0-9a-f-]{36}$/i.test(b.sessionId)&&typeof b.event==='string'&&RELAY_EVENTS.includes(b.event),400,'Invalid event');
+ const destination=typeof b.destination==='string'?b.destination:null;
+ assert(destination===null||(LIVE_PROVIDERS as string[]).includes(destination),400,'Invalid destination');
+ const eventKey=destination?`${b.event}:${destination}`:b.event;
+ assert(verifyRelaySignature(process.env.RELAY_WEBHOOK_SECRET||'',req.headers['x-relay-timestamp'],b.sessionId,eventKey,req.headers['x-relay-signature']),401,'Invalid signature','INVALID_SIGNATURE');
+ await applyRelayEvent({sessionId:b.sessionId,event:b.event,destination,detail:typeof b.detail==='string'?b.detail:null});
+ res.json({ok:true});
 }));

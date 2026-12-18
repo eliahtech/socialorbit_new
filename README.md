@@ -8,7 +8,9 @@ A substantial *pre-production engineering build* of a multi-tenant social-conten
 
 ## Quick start
 
-## Status (v0.5.0)
+## Status (v0.6.0)
+
+**Go Live (v0.6.0).** Stream once from OBS and broadcast to YouTube, Facebook and TikTok at the same time through a small relay service you host (`apps/relay`). YouTube and Facebook broadcasts are created through their APIs; TikTok takes a stream key you paste, because TikTok has no API for starting a live. Read `docs/LIVE.md` for setup, requirements and limits.
 
 **Publishing (v0.5.0).** Upload images and videos in the Media library, then publish: **YouTube** receives uploaded videos (YouTube's API has no text or image posts), **Facebook Pages** receive text, link and photo posts, and videos reach Facebook as links to a video that already exists. "Publish Now" runs the job immediately; "Save & Schedule" queues it for the worker or cron. Video clipping and FFmpeg processing were removed in v0.4.0 and have not returned. Read the YouTube limits in `docs/DEPLOYMENT.md` before relying on this: uploads need Google's `youtube.upload` permission, new API projects are limited to Private videos until Google audits them, and each upload uses 1,600 of the 10,000 default daily quota units.
 

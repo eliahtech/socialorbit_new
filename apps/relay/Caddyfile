@@ -1,0 +1,4 @@
+# Replace with your control-API hostname. Caddy obtains and renews the HTTPS certificate automatically.
+relay.example.com {
+	reverse_proxy relay:8080
+}

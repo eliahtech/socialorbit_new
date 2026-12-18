@@ -4,3 +4,4 @@ docs
 tests
 supabase
 .github
+apps/relay

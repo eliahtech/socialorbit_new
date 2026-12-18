@@ -50,3 +50,10 @@ External publication code paths: Facebook Page text, YouTube MP4 video only, **d
 - `POST /api/w/:id/publishing/jobs` queues one job per destination. A destination that cannot publish the content is returned with an explanatory `error` (for example YouTube text or image posts, a missing upload, or a missing `youtube.upload` permission).
 - `POST /api/w/:id/publishing/jobs/:jobId/run-now` publishes a queued job immediately inside the request (atomic claim; cannot double-post).
 - Supported today: Facebook Page text, link and photo posts; YouTube video uploads.
+
+## Live streaming (v0.6.0)
+
+- `GET /api/w/:id/live` lists recent sessions. `GET /api/w/:id/live/:sessionId` returns details; `ingest` (`server` and `key`) is included only for owner/admin/editor roles and only while the session is `ready` or `live`.
+- `POST /api/w/:id/live` (editor+) creates a session: `{title, description?, privacy?, youtubeAccountId?, facebookAccountId?, tiktok?:{serverUrl, streamKey}}`. Platforms that fail to prepare are reported per destination; the session fails (HTTP 502) only if none can be prepared or the relay cannot be reached. One active session per workspace (HTTP 409 otherwise).
+- `POST /api/w/:id/live/:sessionId/end` (editor+) ends the relay session and every platform broadcast. Idempotent.
+- `POST /api/webhooks/relay` is called by the relay with `x-relay-timestamp` and `x-relay-signature` (HMAC-SHA256 over timestamp, session, event and destination; five-minute window).

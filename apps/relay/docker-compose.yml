@@ -1,0 +1,27 @@
+# Example: relay + Caddy (automatic HTTPS for the control API). Run on a small VPS with ports 80, 443 and 1935 open.
+#   1. Point two DNS names at the server, for example relay.example.com (control API) and live.example.com (RTMP).
+#   2. Create apps/relay/.env from apps/relay/.env.example, edit the Caddyfile, then:  docker compose up -d --build
+services:
+  relay:
+    build:
+      context: ../..
+      dockerfile: apps/relay/Dockerfile
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "1935:1935"          # RTMP ingest, public
+    expose:
+      - "8080"               # control API, reached only through Caddy
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - relay
+volumes:
+  caddy_data:

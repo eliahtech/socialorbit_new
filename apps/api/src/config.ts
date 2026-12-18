@@ -1,5 +1,5 @@
 import 'dotenv/config';
-export const APP_VERSION='0.5.0';
+export const APP_VERSION='0.6.0';
 export const env={
   PORT:Number(process.env.PORT||3000),
   PUBLIC_BASE_URL:process.env.PUBLIC_BASE_URL||'http://localhost:3000',

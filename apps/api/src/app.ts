@@ -18,6 +18,7 @@ import {aiRoutes} from './routes/ai.ts';
 import {billingRoutes} from './routes/billing.ts';
 import {socialRoutes,oauthCallbackRoutes} from './routes/social.ts';
 import {publishingRoutes} from './routes/publishing.ts';
+import {liveRoutes} from './routes/live.ts';
 import {webhookRoutes} from './routes/webhooks.ts';
 import {adminRoutes} from './routes/admin.ts';
 // Only Supabase (REST + realtime) needs to be reachable from the browser besides this origin.
@@ -42,6 +43,7 @@ app.use('/api/w/:workspaceId/ai',aiRoutes);
 app.use('/api/w/:workspaceId/billing',billingRoutes);
 app.use('/api/w/:workspaceId/social',socialRoutes);
 app.use('/api/w/:workspaceId/publishing',publishingRoutes);
+app.use('/api/w/:workspaceId/live',liveRoutes);
 app.use('/api/notifications',notificationsRoutes);
 app.use('/api/oauth/callback',oauthCallbackRoutes);
 app.use('/api/webhooks',webhookRoutes);

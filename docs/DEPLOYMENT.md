@@ -17,7 +17,7 @@ Architecture: **static site on Vercel's CDN + Express API as one Vercel Function
 ### Steps
 
 1. Run `npm install` on a networked machine, commit the generated `package-lock.json`.
-2. Create the Supabase project; run `supabase/migrations/001`-`007` in order; create the private bucket `socialorbit-media`. Enable TOTP MFA (Auth -> Multi-factor) and set a minimum password length of 8 or more.
+2. Create the Supabase project; run `supabase/migrations/001`-`008` in order; create the private bucket `socialorbit-media`. Enable TOTP MFA (Auth -> Multi-factor) and set a minimum password length of 8 or more.
 3. Import the repo into Vercel (Framework Preset: Other). `vercel.json` sets the build command and output directory. Confirm the Node.js version in Project Settings matches `engines` (26.x); use 24.x if 26 is not offered.
 4. Set environment variables (see `.env.example`): at minimum `PUBLIC_BASE_URL` (your https production origin, no trailing slash), `SUPABASE_*`, `ENCRYPTION_KEY_HEX`, `CRON_SECRET`, and Upstash variables. Add Pesapal and/or PayPal variables to enable checkout; the UI only offers configured methods.
 5. Deploy a **preview** first and check `https://<preview>/api/health?deep=1` (should report `database: ok`), then sign in, then `/app.html#billing`.
@@ -119,3 +119,7 @@ Paste the output into Vercel with no quotes, spaces or `0x` prefix, then redeplo
 - **Time and size.** An upload runs inside one Vercel function call (60 s as configured). Large videos on slow links may not finish; a dropped connection is marked "needs reconciliation" and is never retried automatically, so check YouTube Studio before re-posting.
 - **Supabase storage.** The free plan caps each file at 50 MB; the app allows up to 100 MB (needs a paid plan and a raised limit in Storage settings).
 - **Kids setting.** Uploads are declared "not made for kids". Change `selfDeclaredMadeForKids` in `packages/core/src/youtube.ts` if you publish children's content.
+
+## Go Live
+
+Multi-platform live streaming needs its own small relay service. See `docs/LIVE.md`.

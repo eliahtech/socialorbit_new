@@ -2,6 +2,7 @@ import {Router} from 'express';
 import {database} from '../db.ts';
 import {configured,env,APP_VERSION} from '../config.ts';
 import {paymentOptions} from '../services/payments.ts';
+import {relayConfigured} from '../services/relay.ts';
 import {requireEncryptionKey} from '../../../../packages/core/src/security.ts';
 import {asyncRoute,assert} from '../http.ts';
 import {requireAuth,actor} from '../middleware/auth.ts';
@@ -18,7 +19,7 @@ publicRoutes.get('/health',asyncRoute(async(req,res)=>{
  }
  res.json(out);
 }));
-publicRoutes.get('/config',(_req,res)=>res.json({supabaseUrl:configured?env.SUPABASE_URL:'',supabaseAnonKey:configured?env.SUPABASE_ANON_KEY:'',mediaBucket:env.SUPABASE_MEDIA_BUCKET,configured,mediaMaxBytes:104857600,payments:paymentOptions()}));
+publicRoutes.get('/config',(_req,res)=>res.json({supabaseUrl:configured?env.SUPABASE_URL:'',supabaseAnonKey:configured?env.SUPABASE_ANON_KEY:'',mediaBucket:env.SUPABASE_MEDIA_BUCKET,configured,mediaMaxBytes:104857600,payments:paymentOptions(),live:{enabled:relayConfigured()}}));
 publicRoutes.get('/plans',asyncRoute(async(_req,res)=>{const db=database();const {data,error}=await db.from('plans').select('*').order('price_kes');assert(!error,503,'Plan catalog unavailable');res.json(data)}));
 publicRoutes.get('/me',requireAuth,asyncRoute(async(req,res)=>{const a=actor(req),db=database();const {data,error}=await db.from('profiles').select('id,display_name,username,avatar_url,phone,country,timezone,language').eq('id',a.id).maybeSingle();assert(!error,503,'Profile unavailable');res.json({user:a,profile:data});}));
 publicRoutes.patch('/me',requireAuth,asyncRoute(async(req,res)=>{

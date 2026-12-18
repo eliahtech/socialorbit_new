@@ -12,3 +12,8 @@
 .pay-dialog::backdrop{background:rgba(11,31,68,.55)}
 .pay-opt{display:flex;gap:.6rem;align-items:center;padding:.6rem 0;cursor:pointer}
 .pay-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+
+/* Go Live */
+.copy-row{display:flex;gap:.5rem;align-items:center}
+.copy-row input{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+#live-active h3{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}

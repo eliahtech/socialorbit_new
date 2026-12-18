@@ -71,3 +71,7 @@ Removed clip routes, FFmpeg worker, clip UI, YouTube upload branch and the `clip
 ## v0.5.0
 
 Re-added video upload for YouTube publishing, Facebook photo posts, a per-destination compatibility check with reasons in the composer, YouTube visibility, "Publish Now", and recording of the scopes Google actually granted. The composer was exercised in a real browser against a mocked API (23 checks); the provider calls were exercised against mocked HTTP responses (7 checks).
+
+## v0.6.0
+
+Go Live: relay service (MediaMTX + one ffmpeg process per destination), YouTube and Facebook live creation, TikTok manual keys, per-platform status, migration 008. Verified: ffmpeg fan-out against real RTMP listeners, relay orchestration with real processes, the API lifecycle against an in-memory database that rejects unknown columns, provider calls against mocked responses, and the Go Live page in real Chromium. Not verified: any live against real YouTube/Facebook/TikTok servers, and the relay Docker image build.

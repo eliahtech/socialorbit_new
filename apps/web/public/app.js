@@ -18,13 +18,13 @@ function choosePayment(){return new Promise(resolve=>{
 async function startCheckout(body){const m=await choosePayment();if(!m)return;try{const r=await api(wpath('/billing/checkout'),{method:'POST',body:{...body,provider:m.provider,currency:m.currency}});if(r.redirectUrl){location.href=r.redirectUrl;return}notify('Payment initiated; awaiting verification');await goto('billing')}catch(e){notify(e.message,true)}}
 async function finishPaypalReturn(){const q=new URLSearchParams(location.search),order=q.get('paypal_order'),w=q.get('w');if(!order)return;history.replaceState(null,'',location.pathname+location.hash);if(!/^[0-9a-fA-F-]{36}$/.test(w||''))return;try{const r=await api(`/w/${w}/billing/checkout/paypal/capture`,{method:'POST',body:{orderId:order}});notify(r.status==='verified'?'Payment confirmed. Your plan or credits have been updated.':(r.message||'Payment is being confirmed.'))}catch(e){notify(e.message,true)}}
 function showOauthResult(){const q=new URLSearchParams(location.search);if(q.get('oauth')==='error'){notify(q.get('message')||'The connection could not be completed.',true);history.replaceState(null,'',location.pathname+location.hash)}}
-const sections={overview:'Overview',compose:'Create Post',library:'Content Library',calendar:'Publishing Calendar',accounts:'Social Accounts',ai:'AI Creative Studio',design:'Graphics Editor',media:'Media Library',automation:'Automation',analytics:'Analytics',billing:'Subscriptions & Credits',support:'Help & Feedback',notifications:'Notifications',settings:'Profile & Workspace Settings'};
+const sections={overview:'Overview',compose:'Create Post',live:'Go Live',library:'Content Library',calendar:'Publishing Calendar',accounts:'Social Accounts',ai:'AI Creative Studio',design:'Graphics Editor',media:'Media Library',automation:'Automation',analytics:'Analytics',billing:'Subscriptions & Credits',support:'Help & Feedback',notifications:'Notifications',settings:'Profile & Workspace Settings'};
 let publicConfig=null,supabase=null,session=null,workspaces=[],wid='',page='overview',cachedAccounts=[],cachedContent=[],cachedMedia=[];
 function notify(message,error=false){$('alert-zone').innerHTML=`<div class="flash ${error?'error':''}">${h(message)}</div>`;window.scrollTo({top:0,behavior:'smooth'});}
 function wait(){return '<div class="loading">Loading data securely…</div>'}
 function empty(text){return `<div class="empty">${h(text)}</div>`}
 function heading(title,subtitle='',right=''){return `<div class="heading-row"><div><h2>${h(title)}</h2><p class="muted">${h(subtitle)}</p></div>${right}</div>`}
-function pill(st){return `<span class="pill ${['connected','active','published','verified','completed','resolved'].includes(st)?'ok':['failed','expired','disconnected','cancelled'].includes(st)?'bad':'warn'}">${h(pretty(st))}</span>`}
+function pill(st){return `<span class="pill ${['connected','active','published','verified','completed','resolved','live'].includes(st)?'ok':['failed','expired','disconnected','cancelled'].includes(st)?'bad':'warn'}">${h(pretty(st))}</span>`}
 async function api(uri,{method='GET',body,headers={}}={}){
  const response=await fetch('/api'+uri,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(session?{Authorization:'Bearer '+session.access_token}:{}),...headers},body:body?JSON.stringify(body):undefined});
  let json;try{json=await response.json()}catch{throw Error('The server did not return a valid response')}
@@ -48,7 +48,7 @@ async function signedIn(s){session=s;const logged=!!s;$('auth-screen').hidden=lo
  $('current-user').textContent=s.user.email||'Creator';try{await loadSpaces();if(!wid){setView(heading('Create your first workspace','Organize your brand and collaborators')+`<div class="panel"><p>Welcome to SocialOrbit. Create a workspace to get started.</p><button class="btn primary" id="first-workspace">+ Create Workspace</button></div>`);bind('first-workspace','click',makeWorkspace);return;}await goto(location.hash.slice(1)||'overview');}catch(e){notify(e.message,true)}
 }
 async function makeWorkspace(){const name=prompt('Name your workspace (e.g. ELIAHTECH Gaming):');if(!name)return;try{const result=await api('/workspaces',{method:'POST',body:{name}});await loadSpaces();wid=result.id;$('workspace-switch').value=wid;localStorage.setItem('socialorbit.workspace',wid);notify('Workspace created successfully');await goto('overview')}catch(e){notify(e.message,true)}}
-async function renderPage(name){switch(name){case 'overview':return renderOverview();case 'compose':return renderCompose();case 'library':return renderLibrary();case 'calendar':return renderCalendar();case 'accounts':return renderAccounts();case 'ai':return renderAI();case 'design':return renderDesigns();case 'media':return renderMedia();case 'automation':return renderAutomation();case 'analytics':return renderAnalytics();case 'billing':return renderBilling();case 'support':return renderSupport();case 'notifications':return renderNotifications();case 'settings':return renderSettings();}}
+async function renderPage(name){switch(name){case 'overview':return renderOverview();case 'compose':return renderCompose();case 'live':return renderLive();case 'library':return renderLibrary();case 'calendar':return renderCalendar();case 'accounts':return renderAccounts();case 'ai':return renderAI();case 'design':return renderDesigns();case 'media':return renderMedia();case 'automation':return renderAutomation();case 'analytics':return renderAnalytics();case 'billing':return renderBilling();case 'support':return renderSupport();case 'notifications':return renderNotifications();case 'settings':return renderSettings();}}
 async function renderOverview(){const stats=await api(`/workspaces/${wid}/overview`);const credits=stats.credits||[];
  setView(heading('Welcome to SocialOrbit','Create • Automate • Grow',pageLink('compose','+ Create Post','primary'))+`
  <div class="stats"><div class="stat"><label>Saved Content</label><strong>${stats.contentTotal}</strong><span class="stat-desc">${stats.drafts} drafts</span></div><div class="stat"><label>Connected Accounts</label><strong>${stats.connectedAccounts}</strong><span class="stat-desc">Authorized connections</span></div><div class="stat"><label>Published Jobs</label><strong>${stats.published}</strong><span class="stat-desc">${stats.failed} unsuccessful</span></div><div class="stat"><label>Current Plan</label><strong style="font-size:1.4rem">${h(pretty(stats.subscription?.plan_key||'Free'))}</strong><span class="stat-desc">${h(stats.subscription?.status||'—')}</span></div></div>
@@ -95,6 +95,60 @@ async function renderLibrary(){const rows=await api(wpath('/content'));cachedCon
  setView(heading('Your Content Library','Drafts, discovered media metadata and publication history',pageLink('compose','+ New Draft','primary'))+`<div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Content</th><th>Type</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${h(r.title)}</b><div class="help-text">${h(r.body.slice(0,100))}</div></td><td>${h(pretty(r.kind))}</td><td>${pill(r.status)}${r.is_historical?' <span class="pill">Historical metadata</span>':''}</td><td>${date(r.created_at)}</td><td><button class="btn subtle small" data-edit="${h(r.id)}">Edit</button><button class="btn danger small" data-delete="${h(r.id)}">Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No content yet. Create your first draft.</td></tr>'}</tbody></table></div></div>`);
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const item=rows.find(x=>x.id===b.dataset.edit);if(item){page='compose';renderNav();void renderCompose(item)}});
  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!yes('Delete this editable draft?'))return;try{await api(wpath('/content/'+b.dataset.delete),{method:'DELETE'});notify('Draft deleted');await goto('library')}catch(e){notify(e.message,true)}});
+}
+let liveTimer=null;
+const liveScopesOk=(provider,scopes)=>{const list=Array.isArray(scopes)?scopes:[];return provider==='youtube'?list.some(x=>/\/auth\/youtube(\.force-ssl)?$/.test(x)):list.includes('publish_video')};
+const liveStatusText={ready:'Ready. Start streaming from your encoder (OBS or a phone app) using the details below.',live:'You are live.',ending:'Ending…',ended:'This live has ended.',failed:'This live could not be started.'};
+async function renderLive(){
+ clearInterval(liveTimer);
+ const enabled=Boolean(publicConfig?.live?.enabled);
+ const [sessions,accounts]=await Promise.all([enabled?api(wpath('/live')):Promise.resolve([]),api(wpath('/social'))]);
+ cachedAccounts=accounts;
+ const active=sessions.find(x=>['ready','live','ending'].includes(x.status));
+ const pick=(provider)=>accounts.filter(a=>a.provider===provider&&a.status==='connected');
+ const accountSelect=(provider,label)=>{const list=pick(provider);return `<div class="field"><label for="live-${provider}">${label}</label><select id="live-${provider}" name="${provider}Account"><option value="">Do not stream to ${label.split(' ')[0]}</option>${list.map(a=>{const ok=liveScopesOk(provider,a.granted_scopes);return `<option value="${h(a.id)}" ${ok?'':'disabled'}>${h(a.display_name)}${ok?'':' (reconnect to allow going live)'}</option>`}).join('')}</select>${list.length?'':`<p class="help-text">No connected ${h(pretty(provider))} account. Connect one on the Social Accounts page.</p>`}</div>`};
+ const form=`<div class="panel"><h3>Start a live stream</h3><form id="live-form" class="form-grid">
+  <div class="field full"><label for="live-title">Title</label><input id="live-title" name="title" required maxlength="100" placeholder="What is this live about?"></div>
+  <div class="field full"><label for="live-desc">Description</label><textarea id="live-desc" name="description" maxlength="5000" rows="3"></textarea></div>
+  <div class="field"><label for="live-privacy">Visibility (YouTube)</label><select id="live-privacy" name="privacy"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></div>
+  ${accountSelect('youtube','YouTube channel')}${accountSelect('facebook','Facebook Page')}
+  <div class="field full"><label class="inline-check"><input type="checkbox" id="live-tiktok-on"><span>Also stream to TikTok</span></label>
+   <div id="live-tiktok-fields" hidden><div class="field"><label for="live-tt-url">TikTok server URL</label><input id="live-tt-url" name="ttUrl" maxlength="500" placeholder="rtmp://…" autocomplete="off"></div>
+   <div class="field"><label for="live-tt-key">TikTok stream key</label><input id="live-tt-key" name="ttKey" type="password" maxlength="1000" autocomplete="off"></div>
+   <p class="help-text">TikTok does not let apps start a live for you. In TikTok LIVE Studio (or the LIVE Center on tiktok.com) choose to go live with streaming software and copy the Server URL and Stream Key here. They change every time, and your account must be eligible for LIVE; TikTok sets those rules.</p></div></div>
+  <div class="field full"><button class="btn primary" type="submit" id="live-submit">Create live stream</button><p class="help-text">Nothing goes public until you start streaming from your encoder in the next step. YouTube and Facebook broadcasts are created for you.</p></div></form></div>`;
+ const history=sessions.filter(x=>x!==active);
+ setView(heading('Go Live','Stream once and broadcast to YouTube, Facebook and TikTok at the same time')
+  +(enabled?'':'<div class="notice warning">Live streaming is not set up on this server yet. It needs the live relay service (see docs/LIVE.md), then the RELAY_* environment variables.</div>')
+  +(active?'<div id="live-active" class="panel"></div>':(enabled?form:''))
+  +`<div class="panel"><h3>Recent lives</h3>${history.length?`<div class="item-list">${history.map(x=>`<div class="list-card"><div><h4>${h(x.title)}</h4><p>${new Date(x.created_at).toLocaleString()} • ${pill(x.status)}${x.error?` • ${h(x.error)}`:''}</p></div></div>`).join('')}</div>`:empty('No lives yet')}</div>`);
+ if(active){drawLive(active.id);return}
+ if(!enabled)return;
+ bind('live-tiktok-on','change',()=>{$('live-tiktok-fields').hidden=!$('live-tiktok-on').checked});
+ bind('live-form','submit',async e=>{e.preventDefault();const f=formData('live-form'),btn=$('live-submit');
+  const body={title:f.title,description:f.description||'',privacy:f.privacy};
+  if(f.youtubeAccount)body.youtubeAccountId=f.youtubeAccount;if(f.facebookAccount)body.facebookAccountId=f.facebookAccount;
+  if($('live-tiktok-on').checked)body.tiktok={serverUrl:(f.ttUrl||'').trim(),streamKey:(f.ttKey||'').trim()};
+  if(!body.youtubeAccountId&&!body.facebookAccountId&&!body.tiktok){notify('Choose at least one platform to stream to.',true);return}
+  btn.disabled=true;btn.textContent='Preparing broadcasts…';
+  try{const r=await api(wpath('/live'),{method:'POST',body});const bad=r.destinations.filter(d=>d.status==='failed');if(bad.length)notify(bad.map(d=>`${pretty(d.provider)}: ${d.error}`).join(' | '),true);await renderLive()}
+  catch(err){notify(err.message,true);btn.disabled=false;btn.textContent='Create live stream'}});
+}
+async function drawLive(id){
+ const box=$('live-active');if(!box||page!=='live'){clearInterval(liveTimer);return}
+ let s;try{s=await api(wpath('/live/'+id))}catch(err){box.innerHTML=empty(err.message);return}
+ const ended=['ended','failed'].includes(s.status);
+ const copyRow=(label,id2,value,secret)=>`<div class="field"><label for="${id2}">${label}</label><div class="copy-row"><input id="${id2}" readonly type="${secret?'password':'text'}" value="${h(value)}"><button class="btn subtle small" type="button" data-copy="${id2}">Copy</button>${secret?`<button class="btn subtle small" type="button" data-reveal="${id2}">Show</button>`:''}</div></div>`;
+ box.innerHTML=`<h3>${h(s.title)} ${pill(s.status)}</h3><p>${h(liveStatusText[s.status]||'')}${s.error?` ${h(s.error)}`:''}</p>
+  ${s.ingest?`<div class="notice"><b>Step 1.</b> In OBS open Settings → Stream, choose <b>Custom…</b>, and paste these two values. <b>Step 2.</b> Click <b>Start Streaming</b>. Use the x264 (H.264) video encoder, AAC audio, and a 2 second keyframe interval.</div><div class="form-grid">${copyRow('Server','live-server',s.ingest.server,false)}${copyRow('Stream key (keep it private)','live-key',s.ingest.key,true)}</div>`:''}
+  <div class="item-list">${s.destinations.map(d=>`<div class="list-card"><div><h4>${h(pretty(d.provider))} ${pill(d.status)}</h4><p>${d.error?h(d.error):d.status==='ready'?'Waiting for your stream':d.status==='live'?'Receiving your stream':''}</p></div>${d.watch_url&&/^https:\/\//.test(d.watch_url)?`<a class="btn subtle small" href="${h(d.watch_url)}" target="_blank" rel="noopener noreferrer">Open</a>`:''}</div>`).join('')}</div>
+  ${ended?'<p><button class="btn primary" type="button" id="live-new">Start another</button></p>':'<p><button class="btn danger" type="button" id="live-end">End live</button></p>'}`;
+ box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const el=$(b.dataset.copy);try{await navigator.clipboard.writeText(el.value);b.textContent='Copied'}catch{el.select?.()}});
+ box.querySelectorAll('[data-reveal]').forEach(b=>b.onclick=()=>{const el=$(b.dataset.reveal);el.type=el.type==='password'?'text':'password';b.textContent=el.type==='password'?'Show':'Hide'});
+ const endBtn=$('live-end');if(endBtn)endBtn.onclick=async()=>{if(!confirm('End this live on every platform?'))return;endBtn.disabled=true;try{await api(wpath(`/live/${id}/end`),{method:'POST'});clearInterval(liveTimer);await renderLive()}catch(err){notify(err.message,true);endBtn.disabled=false}};
+ const newBtn=$('live-new');if(newBtn)newBtn.onclick=()=>renderLive();
+ clearInterval(liveTimer);
+ if(!ended)liveTimer=setInterval(()=>drawLive(id),4000);
 }
 async function renderCalendar(){const jobs=await api(wpath('/publishing/jobs'));
  setView(heading('Publishing Calendar','Scheduled publications and individual destination status')+`<div class="notice">Scheduled jobs are dispatched by dedicated workers. Each destination is tracked separately; an accepted job is not a confirmed publication.</div><div class="panel"><h3>Publication Queue</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Scheduled</th><th>Job Reference</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>${jobs.map(x=>`<tr><td>${date(x.scheduled_at)}</td><td><code>${h(x.id.slice(0,8))}</code></td><td>${pill(x.status)}</td><td>${h(x.error_message||x.external_post_id||'—')}</td><td>${['scheduled','queued'].includes(x.status)?`<button class="btn subtle small" data-cancel="${h(x.id)}">Cancel</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">No publication jobs scheduled.</td></tr>'}</tbody></table></div></div>`);
